@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bộ Lọc Cổ Phiếu Demo</title>
+    <style>
+        /* --- PHẦN CSS: Giao diện trang web --- */
+        :root {
+            --primary-color: #0056b3; /* Màu xanh chủ đạo */
+            --bg-light: #f4f7f6;
+            --text-dark: #333;
+            --border-color: #ddd;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+        }
+
+        /* Khu vực bộ lọc */
+        .filter-section {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            padding: 25px;
+            background-color: #eef2f7;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            align-items: flex-end;
+        }
+
+        .filter-group {
+            flex: 1 1 200px; /* Linh hoạt chiều rộng */
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-group label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .filter-group select, 
+        .filter-group input {
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        
+        .filter-group select:focus,
+        .filter-group input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .btn-filter {
+            padding: 12px 24px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: background-color 0.2s;
+            height: 45px; 
+            align-self: flex-end;
+        }
+
+        .btn-filter:hover {
+            background-color: #004494;
+        }
+
+        /* Khu vực Bảng kết quả */
+        .results-section {
+            overflow-x: auto; /* Cho phép cuộn ngang trên mobile */
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background-color: #f8f9fa;
+            color: var(--primary-color);
+            font-weight: 700;
+        }
+
+        tr:hover {
+            background-color: #f1f1f1; /* Hiệu ứng khi di chuột qua dòng */
+        }
+
+        .price-up { color: green; font-weight: bold;}
+        .price-down { color: red; font-weight: bold; }
+
+        .no-result {
+            text-align: center;
+            padding: 20px;
+            color: #777;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📊 Demo Bộ Lọc Cổ Phiếu</h1>
+    <p style="text-align: center; color: #666; font-style: italic;">(Lưu ý: Dữ liệu dưới đây là giả lập để demo giao diện GitHub Pages)</p>
+
+    <div class="filter-section">
+        <div class="filter-group">
+            <label for="sectorSelect">Ngành nghề:</label>
+            <select id="sectorSelect">
+                <option value="all">Tất cả các ngành</option>
+                <option value="Ngân hàng">Ngân hàng</option>
+                <option value="Bất động sản">Bất động sản</option>
+                <option value="Công nghệ">Công nghệ</option>
+                <option value="Bán lẻ">Bán lẻ</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="peInput">P/E nhỏ hơn:</label>
+            <input type="number" id="peInput" placeholder="Ví dụ: 15">
+        </div>
+
+         <div class="filter-group">
+            <label for="priceInput">Giá thị trường lớn hơn (k VND):</label>
+            <input type="number" id="priceInput" placeholder="Ví dụ: 20">
+        </div>
+
+        <button class="btn-filter" onclick="filterStocks()">Lọc Cổ Phiếu</button>
+    </div>
+
+    <div class="results-section">
+        <table id="stockTable">
+            <thead>
+                <tr>
+                    <th>Mã CK</th>
+                    <th>Tên Công Ty</th>
+                    <th>Ngành</th>
+                    <th>Giá (k VND)</th>
+                    <th>P/E</th>
+                    <th>Vốn hóa (Tỷ USD)</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                </tbody>
+        </table>
+    </div>
+</div>
+
+
+<script>
+    /* --- PHẦN JAVASCRIPT: Dữ liệu giả và Chức năng lọc --- */
+
+    // 1. TẠO DỮ LIỆU GIẢ (DUMMY DATA)
+    // Đây là phần bạn sẽ thay thế bằng API sau này.
+    const stockData = [
+        { symbol: "VCB", name: "Ngân hàng Vietcombank", sector: "Ngân hàng", price: 89.5, pe: 12.5, marketCap: 18.2 },
+        { symbol: "VHM", name: "Vinhomes", sector: "Bất động sản", price: 45.2, pe: 8.1, marketCap: 9.5 },
+        { symbol: "FPT", name: "Tập đoàn FPT", sector: "Công nghệ", price: 98.0, pe: 19.2, marketCap: 5.1 },
+        { symbol: "MWG", name: "Thế Giới Di Động", sector: "Bán lẻ", price: 48.9, pe: 14.5, marketCap: 3.2 },
+        { symbol: "ACB", name: "Ngân hàng Á Châu", sector: "Ngân hàng", price: 25.1, pe: 9.8, marketCap: 4.8 },
+        { symbol: "NVL", name: "Novaland", sector: "Bất động sản", price: 16.8, pe: 45.0, marketCap: 2.1 },
+        { symbol: "PNJ", name: "Vàng bạc đá quý Phú Nhuận", sector: "Bán lẻ", price: 82.3, pe: 16.1, marketCap: 1.9 },
+        { symbol: "TCB", name: "Ngân hàng Techcombank", sector: "Ngân hàng", price: 35.5, pe: 7.5, marketCap: 6.2 },
+        { symbol: "VRE", name: "Vincom Retail", sector: "Bất động sản", price: 26.0, pe: 11.0, marketCap: 2.8 },
+        { symbol: "CMG", name: "Tập đoàn Công nghệ CMC", sector: "Công nghệ", price: 55.0, pe: 22.5, marketCap: 0.8 }
+    ];
+
+    // 2. HÀM HIỂN THỊ DỮ LIỆU RA BẢNG
+    function renderTable(data) {
+        const tableBody = document.getElementById('tableBody');
+        tableBody.innerHTML = ''; // Xóa nội dung cũ
+
+        if (data.length === 0) {
+            tableBody.innerHTML = '<tr><td colspan="6" class="no-result">Không tìm thấy cổ phiếu phù hợp tiêu chí lọc.</td></tr>';
+            return;
+        }
+
+        data.forEach(stock => {
+            // Tạo một dòng mới trong bảng
+            const row = `
+                <tr>
+                    <td><strong>${stock.symbol}</strong></td>
+                    <td>${stock.name}</td>
+                    <td>${stock.sector}</td>
+                    <td class="price-up">${stock.price}</td>
+                    <td>${stock.pe}</td>
+                    <td>${stock.marketCap}</td>
+                </tr>
+            `;
+            tableBody.innerHTML += row; // Thêm dòng vào bảng
+        });
+    }
+
+    // 3. HÀM LỌC CỔ PHIẾU (Chạy khi bấm nút "Lọc")
+    function filterStocks() {
+        // Lấy giá trị từ các ô nhập liệu
+        const selectedSector = document.getElementById('sectorSelect').value;
+        const maxPE = parseFloat(document.getElementById('peInput').value) || 9999; // Nếu không nhập thì lấy số rất lớn
+        const minPrice = parseFloat(document.getElementById('priceInput').value) || 0; // Nếu không nhập thì lấy 0
+
+        // Thực hiện lọc trên dữ liệu giả
+        const filteredData = stockData.filter(stock => {
+            // Điều kiện 1: Ngành (Nếu chọn 'all' thì luôn đúng, ngược lại phải trùng tên ngành)
+            const sectorCondition = (selectedSector === 'all') || (stock.sector === selectedSector);
+            
+            // Điều kiện 2: P/E phải nhỏ hơn hoặc bằng số đã nhập
+            const peCondition = stock.pe <= maxPE;
+
+             // Điều kiện 3: Giá phải lớn hơn số đã nhập
+            const priceCondition = stock.price >= minPrice;
+
+            // Giữ lại cổ phiếu thỏa mãn TẤT CẢ điều kiện
+            return sectorCondition && peCondition && priceCondition;
+        });
+
+        // Hiển thị lại bảng với dữ liệu đã lọc
+        renderTable(filteredData);
+    }
+
+    // Chạy hàm hiển thị lần đầu khi trang web vừa tải xong
+    renderTable(stockData);
+
+</script>
+
+</body>
+</html>
